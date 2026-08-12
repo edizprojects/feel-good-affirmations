@@ -1,10 +1,74 @@
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import * as Notifications from 'expo-notifications';
 import { getRandomAffirmation } from './affirmations';
+
+const OPENAI_API_KEY = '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';
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowAlert: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
+});
+
+async function generateAIAffirmation() {
+  try {
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${OPENAI_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: 'gpt-4o-mini',
+        messages: [
+          {
+            role: 'user',
+            content: 'Write one short, powerful, original daily affirmation. Make it warm, personal, and uplifting. No quotes, no labels, no intro — just the affirmation itself in 1-2 sentences.',
+          },
+        ],
+        max_tokens: 80,
+      }),
+    });
+    const data = await response.json();
+    return data.choices[0].message.content.trim();
+  } catch (error) {
+    return getRandomAffirmation('daily');
+  }
+}
 
 export default function App() {
   const [affirmation, setAffirmation] = useState(getRandomAffirmation('daily'));
+
+  useEffect(() => {
+    requestNotificationPermission();
+  }, []);
+
+  async function requestNotificationPermission() {
+    const { status } = await Notifications.requestPermissionsAsync();
+    if (status === 'granted') {
+      scheduleDailyAINotification();
+    }
+  }
+
+  async function scheduleDailyAINotification() {
+    await Notifications.cancelAllScheduledNotificationsAsync();
+    const aiAffirmation = await generateAIAffirmation();
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: '🌟 Your Daily Affirmation',
+        body: aiAffirmation,
+      },
+      trigger: {
+        hour: 9,
+        minute: 0,
+        repeats: true,
+      },
+    });
+  }
 
   return (
     <View style={styles.container}>
