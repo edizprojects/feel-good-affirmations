@@ -4,8 +4,7 @@ import { useState, useEffect } from 'react';
 import * as Notifications from 'expo-notifications';
 import { getRandomAffirmation } from './affirmations';
 
-const OPENAI_API_KEY = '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';
-
+const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,
