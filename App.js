@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import * as Notifications from 'expo-notifications';
 import { getRandomAffirmation } from './affirmations';
 
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+const OPENAI_API_KEY = process.env.EXPO_PUBLIC_OPENAI_API_KEY;
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,
@@ -35,7 +35,8 @@ async function generateAIAffirmation() {
     const data = await response.json();
     return data.choices[0].message.content.trim();
   } catch (error) {
-    return getRandomAffirmation('daily');
+    console.log('AI call failed:', error.message);
+    return 'LIST: ' + getRandomAffirmation('daily');
   }
 }
 
